@@ -1,0 +1,56 @@
+--- a/Bar.qml
++++ b/Bar.qml
+@@ -10,6 +10,7 @@
+ import qs.Commons as Commons
+ import qs.Ui
+ import "BarModel.js" as BarModel
++import "liquid-glass"
+ 
+ Item {
+   id: root
+@@ -145,6 +146,8 @@
+   property bool tooltipShown: false
+   property int tooltipRequest: 0
+   property var activePopout: null
++  // Liquid Glass pop-out: gives each panel's card a springy, glassy entrance.
++  LiquidPopouts { id: liquidPopouts }
+   // Where the open panel's card stands, and in which section of the bar, so
+   // a panel taking over in the same section can start its card from there.
+   property var popoutCard: null
+@@ -741,6 +744,7 @@
+   }
+ 
+   function requestPopout(owner) {
++    liquidPopouts.attach(owner)
+     if (activePopout === owner) return
+     if (activePopout) {
+       if ("closeForPopoutSwitch" in activePopout) activePopout.closeForPopoutSwitch()
+@@ -2186,6 +2190,28 @@
+         anchors.fill: parent
+         sourceComponent: root.vertical ? verticalBar : horizontalBar
+       }
++
++      // Liquid Glass press. An empty layer over the widgets: its handler sees
++      // each press first and only watches it (a passive grab), so the press
++      // still reaches the widgets and dragging. Under the widgets it would
++      // never hear of a press they had taken.
++      Item {
++        anchors.fill: parent
++        PointHandler {
++          acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
++          onActiveChanged: active ? liquidGlass.press(point.scenePosition) : liquidGlass.release()
++          onPointChanged: if (active) liquidGlass.track(point.scenePosition)
++        }
++      }
++    }
++
++    // Drawn over the strip; takes no input (the surface's input region is
++    // the strip alone, and this has no handlers).
++    LiquidGlassPress {
++      id: liquidGlass
++      anchors.fill: parent
++      bar: root
++      window: barWindow
+     }
+ 
+     PopupWindow {
