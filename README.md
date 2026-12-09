@@ -9,6 +9,8 @@ Liquid Glass motion, kept as close to stock as it can be. It adds:
   magnifies the button's content like a lens, and lights up from where you
   pressed. Let go and it springs back with a jelly wobble and melts away. Across
   a bar thinner than the swell, it stays centered and swells along the bar.
+  Text and font icons are redrawn at the lens's size rather than stretched, so
+  the clock and workspace numbers stay sharp while they grow.
 - springy pop-outs: the panels bar buttons open (audio, network, weather, power,
   ...) swell out of their button from about half size, overshoot a touch and
   settle, with a glass sheen on the card. They shrink back toward it on close.
@@ -121,7 +123,8 @@ bar's old code until it restarts.
 
 - the press: the knobs at the top of `liquid-glass/LiquidGlassPress.qml` (how far
   the glass swells, lens magnification, refraction, spring response and damping,
-  wobble, and `timeScale` for slow motion while tuning)
+  wobble, `timeScale` for slow motion while tuning, and `sharpText` to stretch a
+  snapshot of text buttons instead of redrawing them)
 - the pop-outs: the knobs at the top of `liquid-glass/PopoutSpring.qml`
 - the shaders: `liquid-glass/press.frag` and `sheen.frag`, then run
   `liquid-glass/build-shader.sh` (needs `qt6-shadertools`)

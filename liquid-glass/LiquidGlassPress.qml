@@ -10,6 +10,11 @@ import qs.Commons
 // wobble (the two axes spring at slightly different rates) and melts away,
 // handing the button back exactly where it was.
 //
+// A button drawn only with text (the clock, workspace numbers, font icons) is
+// redrawn over the glass at the lens's size, so its lettering stays sharp.
+// Any other button is magnified from a snapshot of it, which softens thin
+// strokes.
+//
 // One instance lives in each bar window, laid over the strip. It never takes
 // input: the bar feeds it presses through press()/track()/release().
 // Everything is skipped when animations are off (omarchy toggle animations).
@@ -44,6 +49,9 @@ Item {
   property real pullMax: 3.5
   // Slow motion for tuning (0.1 = ten times slower).
   property real timeScale: 1
+  // Redraw text-only buttons at the lens's size rather than magnifying a
+  // snapshot of them (off = snapshot everything, as before).
+  property bool sharpText: true
 
   // ---- State --------------------------------------------------------------
   readonly property bool motionOn: Style.duration(100) > 0
@@ -54,6 +62,9 @@ Item {
   readonly property real dpr: window && window.devicePixelRatio ? window.devicePixelRatio : 1
 
   property Item target: null
+  // The Text items of a text-only target, redrawn over the glass. Empty
+  // while the target is magnified from a snapshot.
+  property var textItems: []
   property bool held: false
   property real pressedAt: 0
   // Seconds of animation since the glass was let go.
@@ -143,6 +154,7 @@ Item {
     frames.running = false
     lifted.sourceItem = null
     target = null
+    textItems = []
     held = false
     glass = 0
     light = 0
@@ -193,6 +205,75 @@ Item {
     th = target.height
   }
 
+  // The Text items under root, or [] if anything else draws there (an
+  // image, a shape, a filled rectangle, an effect) or text is turned, like
+  // the tray's vertical labels. Walked every frame, since a pressed
+  // workspace number turns into its layout icon on release.
+  function textOnly(root) {
+    var found = []
+    function walk(item) {
+      if (!item.visible || item.opacity <= 0) return true
+      if (item.rotation % 360 !== 0 || item.transform.length > 0 || item.layer.enabled) return false
+      if (item instanceof Text) {
+        if (item.text !== "") found.push(item)
+      } else if (drawsItself(item)) {
+        return false
+      }
+      for (var i = 0; i < item.children.length; i++)
+        if (!walk(item.children[i])) return false
+      return true
+    }
+    return walk(root) ? found : []
+  }
+
+  function drawsItself(item) {
+    // A bare Rectangle reports the 1 px black border it doesn't draw, so an
+    // explicit one like that goes unseen; nothing on the bar uses one.
+    if (item instanceof Rectangle)
+      return item.color.a > 0 || !!item.gradient
+        || (item.border.width > 0 && (item.border.width !== 1 || !Qt.colorEqual(item.border.color, "black")))
+    return item instanceof Image || item instanceof BorderImage || item instanceof Canvas
+      || item instanceof ShaderEffect || item instanceof ShaderEffectSource
+      || item instanceof TextInput || item instanceof TextEdit
+      // Types not imported here: icon images and effects (source), shapes
+      // (rendererType), painted items (renderTarget).
+      || (item.source !== undefined && !(item instanceof Loader))
+      || item.rendererType !== undefined || item.renderTarget !== undefined
+  }
+
+  function refreshText() {
+    var found = sharpText && target ? textOnly(target) : []
+    var same = found.length === textItems.length
+    for (var i = 0; same && i < found.length; i++) same = found[i] === textItems[i]
+    if (!same) textItems = found
+  }
+
+  // Lay each redrawn label over its original as the lens shows it: scaled
+  // by m about the content center, which leans with the pull. The mapping
+  // carries the bar's press shrink, which m undoes, as it does for a
+  // snapshot.
+  function placeText(m) {
+    lens.origin.x = tx + tw / 2 + pullX * 0.5
+    lens.origin.y = ty + th / 2 + pullY * 0.5
+    lens.xScale = m
+    lens.yScale = m
+    for (var i = 0; i < standIns.count; i++) {
+      var copy = standIns.itemAt(i)
+      var src = textItems[i]
+      if (!copy || !src) continue
+      var o = src.mapToItem(fx, 0, 0)
+      var u = src.mapToItem(fx, 1, 0)
+      copy.x = o.x
+      copy.y = o.y
+      copy.scale = u.x - o.x
+      // A snapshot leaves out the button's own opacity, so a dimmed
+      // workspace number lights up on the glass; the copy does the same.
+      var a = 1
+      for (var it = src; it && it !== target; it = it.parent) a *= it.opacity
+      copy.opacity = a
+    }
+  }
+
   // One step of a damped spring, SwiftUI's response/dampingFraction model.
   function spring(x, v, goal, response, damping, dt) {
     var k = Math.pow(2 * Math.PI / response, 2)
@@ -212,6 +293,7 @@ Item {
       return
     }
     measure()
+    refreshText()
 
     var dt = Math.min(Math.max(frameTime, 0), 1 / 30) * timeScale
     var sub = 4
@@ -290,7 +372,10 @@ Item {
     // The bar's own press shrink is undone, so the lifted content grows. A
     // big target, like the clock, is magnified less so its text stays inside.
     var magScale = Math.max(0.25, Math.min(1, 36 / Math.max(tw, th, 1)))
-    shader.mag = (1 + lensMag * magScale * e) / pressScale
+    var m = (1 + lensMag * magScale * e) / pressScale
+    // Redrawn text is drawn over the glass instead of by the shader.
+    shader.mag = textItems.length > 0 ? 0 : m
+    if (textItems.length > 0) placeText(m)
     shader.refraction = refraction * glass
     shader.touch = Qt.point(pointerX - ox, pointerY - oy)
     shader.light = light
@@ -335,5 +420,54 @@ Item {
     property real dark: fx.darkTheme ? 1 : 0
     property vector4d tint: fx.darkTheme ? Qt.vector4d(1, 1, 1, 0.14) : Qt.vector4d(1, 1, 1, 0.24)
     property var content: lifted
+  }
+
+  // A text-only button, redrawn over the glass while the snapshot keeps the
+  // real one hidden. Distance-field text is drawn from the glyph outlines,
+  // so it stays sharp at any scale, where a snapshot's pixels get stretched.
+  // Omarchy draws its scaled bar icons the same way (OpticalGlyph).
+  Item {
+    id: redraw
+    anchors.fill: parent
+    visible: fx.target !== null && fx.textItems.length > 0
+    transform: Scale { id: lens }
+
+    Repeater {
+      id: standIns
+      model: fx.textItems
+
+      Text {
+        required property var modelData
+        visible: modelData.visible
+        transformOrigin: Item.TopLeft
+        width: modelData.width
+        height: modelData.height
+        text: modelData.text
+        textFormat: modelData.textFormat
+        font: modelData.font
+        color: modelData.color
+        // Distance-field text takes subpixel (colored) antialiasing, but the
+        // bar's native labels are drawn gray. An outline is always drawn
+        // gray, and a clear one adds nothing, so a native label's copy gets
+        // one. Icons already use distance fields and keep their own look.
+        readonly property bool grayEdges: modelData.renderType !== Text.QtRendering && modelData.style === Text.Normal
+        style: grayEdges ? Text.Outline : modelData.style
+        styleColor: grayEdges ? "transparent" : modelData.styleColor
+        horizontalAlignment: modelData.horizontalAlignment
+        verticalAlignment: modelData.verticalAlignment
+        wrapMode: modelData.wrapMode
+        elide: modelData.elide
+        maximumLineCount: modelData.maximumLineCount
+        lineHeight: modelData.lineHeight
+        lineHeightMode: modelData.lineHeightMode
+        fontSizeMode: modelData.fontSizeMode
+        minimumPixelSize: modelData.minimumPixelSize
+        topPadding: modelData.topPadding
+        leftPadding: modelData.leftPadding
+        rightPadding: modelData.rightPadding
+        bottomPadding: modelData.bottomPadding
+        renderType: Text.QtRendering
+      }
+    }
   }
 }

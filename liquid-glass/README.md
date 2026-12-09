@@ -2,7 +2,9 @@
 
 iOS 26-style press for bar buttons: a glass capsule swells out of the button,
 lifts and magnifies its content, lights up from the pressed point, then springs
-back with a jelly wobble and melts away.
+back with a jelly wobble and melts away. A button drawn only with text (the
+clock, workspace numbers, font icons) is redrawn over the glass at the lens's
+size, so it stays sharp; anything else is magnified from a snapshot.
 
 Pop-outs (the panels bar buttons open) spring out of their button the same
 way: they swell from about half size, overshoot a touch and settle, with a
