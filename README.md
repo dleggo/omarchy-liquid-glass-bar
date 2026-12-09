@@ -5,11 +5,12 @@
 A clone of Omarchy's stock bar (`omarchy.bar`, from Omarchy 4.6.0) with iOS 26
 Liquid Glass motion, kept as close to stock as it can be. It adds:
 
-- a press: hold a bar button and a capsule of glass swells out of it, lights up
-  from the press point, and magnifies icon buttons. Text buttons draw their
-  labels above the capsule so small lettering stays sharp. Let go and the
-  capsule springs back with a jelly wobble and melts away. On a thin bar it
-  stays centered and swells along the bar.
+- a press: hold a bar button and a capsule of glass swells out of it, lifts and
+  magnifies the button's content like a lens, and lights up from where you
+  pressed. Let go and it springs back with a jelly wobble and melts away. Across
+  a bar thinner than the swell, it stays centered and swells along the bar.
+  The clock draws its text over the capsule to keep it sharp at fractional
+  display scales.
 - springy pop-outs: the panels bar buttons open (audio, network, weather, power,
   ...) swell out of their button from about half size, overshoot a touch and
   settle, with a glass sheen on the card. They shrink back toward it on close.
@@ -18,7 +19,8 @@ Everything is skipped when animations are off (`omarchy toggle animations`).
 The widgets and panels are untouched. The press only watches clicks, so they
 still reach the widgets, and dragging widgets or the bar works as before.
 
-The changes to the stock `Bar.qml` are in `liquid-glass/bar.patch`. The effect itself lives in `liquid-glass/`, and
+The only stock file changed is `Bar.qml`, by the 4 small hunks in
+`liquid-glass/bar.patch`. The effect itself lives in `liquid-glass/`, and
 `liquid-glass/base/` holds the stock `Bar.qml` the patch was made against.
 
 ## Requirements

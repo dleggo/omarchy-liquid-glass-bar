@@ -2186,7 +2186,7 @@ Item {
         opacity: root.consoleBlend
       }
 
-      // The capsule sits behind native labels and above lifted icons.
+      // Keep the clock above the capsule and lift buttons that animate on press.
       LiquidGlassPress {
         id: liquidGlass
         x: -barStrip.x

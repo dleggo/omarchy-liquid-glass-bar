@@ -5,7 +5,7 @@ import qs.Commons
 // iOS 26-style Liquid Glass press for bar buttons.
 //
 // Press a button and a capsule of glass swells out of it: the button's own
-// icon is lifted onto the glass while text stays on the bar, and light blooms
+// content is lifted onto the glass and magnified like a lens, and light blooms
 // from where you pressed. Let go and the glass springs back with a jelly
 // wobble (the two axes spring at slightly different rates) and melts away,
 // handing the button back exactly where it was.
@@ -54,10 +54,8 @@ Item {
   readonly property real dpr: window && window.devicePixelRatio ? window.devicePixelRatio : 1
 
   property Item target: null
-  readonly property bool nativeLabel: !!target && (
-    target.bar?.pluginId === "omarchy.clock"
-    || (target.labelVisible === true && !!target.text && !target.iconLabel)
-    || !!target.labelText)
+  // The clock opts out of press feedback, including when its digits are stacked.
+  readonly property bool nativeLabel: !!target && target.pressFeedbackButtons === Qt.NoButton
   property bool held: false
   property real pressedAt: 0
   // Seconds of animation since the glass was let go.
@@ -289,7 +287,7 @@ Item {
     shader.radius = Math.min(hx, hy)
     shader.contentCenter = Qt.point(tx + tw / 2 + pullX * 0.5 - ox, ty + th / 2 + pullY * 0.5 - oy)
     shader.contentRect = Qt.rect(tx - pad - ox, ty - pad - oy, tw + 2 * pad, th + 2 * pad)
-    // Counter the normal press shrink for lifted icons. Wider targets get less zoom.
+    // Counter the normal press shrink for lifted buttons. Wider targets get less zoom.
     var magScale = Math.max(0.25, Math.min(1, 36 / Math.max(tw, th, 1)))
     shader.mag = nativeLabel ? 0 : (1 + lensMag * magScale * e) / pressScale
     shader.refraction = refraction * glass
