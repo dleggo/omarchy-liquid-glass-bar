@@ -18,7 +18,7 @@ layout(std140, binding = 0) uniform buf {
     float radius;        // bubble corner radius
     vec2 contentCenter;  // where the lifted content is centered
     vec4 contentRect;    // where the content texture sits at rest (x, y, w, h)
-    float mag;           // content magnification
+    float mag;           // content magnification, zero when Qt draws the label
     float refraction;    // extra lens bend toward the rim
     vec2 touch;          // the pressed point
     float light;         // 0..1, how lit up the glass is
@@ -59,17 +59,19 @@ void main() {
 
     // The lifted content, magnified about its center and bent harder near
     // the rim like the edge of a thick lens.
-    // Only a thin band at the rim bends; a wider one garbles text that runs
-    // close to the edge, like the clock's.
-    float lensRim = 1.0 - clamp(-d / min(3.5, minHalf * 0.3), 0.0, 1.0);
-    float lens = 1.0 + refraction * lensRim * lensRim * inside;
-    vec2 srcP = contentCenter + (p - contentCenter) / (mag * lens);
-    vec2 uv = (srcP - contentRect.xy) / contentRect.zw;
-    vec4 c = texture(content, uv);
-    c *= step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
-    // Carried by the glass, the content is cut to it; as the glass melts
-    // away it is whole again, ready to hand back.
-    c *= mix(1.0, inside, glass);
+    // Confine the bend to a thin band so details inside the capsule stay legible.
+    vec4 c = vec4(0.0);
+    if (mag > 0.0) {
+        float lensRim = 1.0 - clamp(-d / min(3.5, minHalf * 0.3), 0.0, 1.0);
+        float lens = 1.0 + refraction * lensRim * lensRim * inside;
+        vec2 srcP = contentCenter + (p - contentCenter) / (mag * lens);
+        vec2 uv = (srcP - contentRect.xy) / contentRect.zw;
+        c = texture(content, uv);
+        c *= step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
+        // Carried by the glass, the content is cut to it; as the glass melts
+        // away it is whole again, ready to hand back.
+        c *= mix(1.0, inside, glass);
+    }
 
     // Soft lift shadow under the bubble. Kept under 0.1 alpha so hyprglass's
     // alpha mask on the bar layer doesn't turn it into glass.

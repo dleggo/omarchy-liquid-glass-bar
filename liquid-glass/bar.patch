@@ -5,7 +5,7 @@
  import qs.Ui
  import "BarModel.js" as BarModel
 +import "liquid-glass"
- 
+
  Item {
    id: root
 @@ -145,6 +146,8 @@
@@ -19,13 +19,29 @@
    property var popoutCard: null
 @@ -741,6 +744,7 @@
    }
- 
+
    function requestPopout(owner) {
 +    liquidPopouts.attach(owner)
      if (activePopout === owner) return
      if (activePopout) {
        if ("closeForPopoutSwitch" in activePopout) activePopout.closeForPopoutSwitch()
-@@ -2186,6 +2190,28 @@
+@@ -2182,10 +2186,35 @@
+         opacity: root.consoleBlend
+       }
+
++      // The capsule sits behind native labels and above lifted icons.
++      LiquidGlassPress {
++        id: liquidGlass
++        x: -barStrip.x
++        y: -barStrip.y
++        width: barWindow.width
++        height: barWindow.height
++        z: nativeLabel ? 0 : 1
++        bar: root
++        window: barWindow
++      }
++
+       Loader {
          anchors.fill: parent
          sourceComponent: root.vertical ? verticalBar : horizontalBar
        }
@@ -42,15 +58,6 @@
 +          onPointChanged: if (active) liquidGlass.track(point.scenePosition)
 +        }
 +      }
-+    }
-+
-+    // Drawn over the strip; takes no input (the surface's input region is
-+    // the strip alone, and this has no handlers).
-+    LiquidGlassPress {
-+      id: liquidGlass
-+      anchors.fill: parent
-+      bar: root
-+      window: barWindow
      }
- 
+
      PopupWindow {

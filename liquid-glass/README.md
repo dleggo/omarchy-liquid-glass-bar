@@ -1,8 +1,8 @@
 # Liquid Glass press
 
 iOS 26-style press for bar buttons: a glass capsule swells out of the button,
-lifts and magnifies its content, lights up from the pressed point, then springs
-back with a jelly wobble and melts away.
+magnifies icons, lights up from the pressed point, then springs
+back with a jelly wobble and melts away. Text labels render directly over the capsule.
 
 Pop-outs (the panels bar buttons open) spring out of their button the same
 way: they swell from about half size, overshoot a touch and settle, with a
@@ -41,7 +41,8 @@ plain copy of the stock bar. From the plugin folder:
     diff -u --label a/Bar.qml --label b/Bar.qml liquid-glass/base/Bar.qml Bar.qml > liquid-glass/bar.patch
     omarchy plugin validate . && omarchy restart shell
 
-Check the merged `Bar.qml` by hand: the press layer belongs at the end of the
-`barStrip` Item, with `LiquidGlassPress` right after it, outside the strip.
+Check the merged `Bar.qml` by hand: the passive press handler belongs at the end of
+`barStrip`. Keep `LiquidGlassPress` just before the widget loader so its stacking
+order can place the capsule behind a native label or above an icon.
 
 Back to the stock bar: `omarchy plugin enable omarchy.bar`.

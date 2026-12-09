@@ -2186,6 +2186,18 @@ Item {
         opacity: root.consoleBlend
       }
 
+      // The capsule sits behind native labels and above lifted icons.
+      LiquidGlassPress {
+        id: liquidGlass
+        x: -barStrip.x
+        y: -barStrip.y
+        width: barWindow.width
+        height: barWindow.height
+        z: nativeLabel ? 0 : 1
+        bar: root
+        window: barWindow
+      }
+
       Loader {
         anchors.fill: parent
         sourceComponent: root.vertical ? verticalBar : horizontalBar
@@ -2203,15 +2215,6 @@ Item {
           onPointChanged: if (active) liquidGlass.track(point.scenePosition)
         }
       }
-    }
-
-    // Drawn over the strip; takes no input (the surface's input region is
-    // the strip alone, and this has no handlers).
-    LiquidGlassPress {
-      id: liquidGlass
-      anchors.fill: parent
-      bar: root
-      window: barWindow
     }
 
     PopupWindow {
